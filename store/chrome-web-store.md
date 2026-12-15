@@ -4,8 +4,6 @@ Dashboard: https://chrome.google.com/webstore/devconsole → **New item** → up
 
 The name and the short summary come from the package (`_locales/*/messages.json`), in English and Hebrew. Everything below is typed into the dashboard.
 
-`<REPO>` below = the GitHub repository URL, for example `https://github.com/oferhazanyesodot/accountant`.
-
 ---
 
 ## Store listing tab
@@ -33,7 +31,7 @@ PRIVATE BY DESIGN
 • Runs only on Microsoft's sign-in pages (login.microsoftonline.com, login.microsoft.com). It doesn't run on, or read, any other site.
 • Never reads or fills passwords, or any other input field.
 • Everything stays in your browser. No accounts, no servers, no analytics, no network requests.
-• Open source: <REPO>
+• Open source: https://github.com/oferhazanyesodot/accountant
 
 In English and Hebrew, light and dark.
 
@@ -63,7 +61,7 @@ Accountant is an independent project. It is not affiliated with or endorsed by M
 • רץ רק בדפי ההתחברות של מייקרוסופט (login.microsoftonline.com, login.microsoft.com). לא רץ ולא קורא שום אתר אחר.
 • אף פעם לא קורא או ממלא סיסמאות, או כל שדה אחר.
 • הכל נשאר בדפדפן. בלי חשבונות, בלי שרתים, בלי אנליטיקס, בלי בקשות רשת.
-• קוד פתוח: <REPO>
+• קוד פתוח: https://github.com/oferhazanyesodot/accountant
 
 בעברית ובאנגלית, בבהיר ובכהה.
 
@@ -85,8 +83,8 @@ Upload the English set under English, and the Hebrew set under Hebrew.
 
 ### Additional fields
 - **Official URL**: none (leave empty)
-- **Homepage URL**: `<REPO>`
-- **Support URL**: `<REPO>/issues`
+- **Homepage URL**: `https://github.com/oferhazanyesodot/accountant`
+- **Support URL**: `https://github.com/oferhazanyesodot/accountant/issues`
 - **Mature content**: No
 
 ---
@@ -136,7 +134,7 @@ Then tick all three certifications:
 
 ### Privacy policy URL
 ```
-<REPO>/blob/main/PRIVACY.md
+https://github.com/oferhazanyesodot/accountant/blob/main/PRIVACY.md
 ```
 
 ---

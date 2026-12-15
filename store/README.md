@@ -14,7 +14,7 @@
 
 ## לפני ההעלאה
 
-1. **ריפו ציבורי בגיטהאב.** מדיניות הפרטיות צריכה כתובת ציבורית, והתיאור מפנה לקוד. אחרי שהריפו קיים, מחליפים כל `<REPO>` ב-`chrome-web-store.md` בכתובת שלו.
+1. **ריפו ציבורי:** https://github.com/oferhazanyesodot/accountant. מדיניות הפרטיות: https://github.com/oferhazanyesodot/accountant/blob/main/PRIVACY.md (כבר מוכנס בטקסטים).
 2. **גרסה.** כל העלאה צריכה מספר גרסה גבוה יותר ב-`manifest.json` (וב-`package.json`).
 3. **בנייה ובדיקה:**
    ```bash
