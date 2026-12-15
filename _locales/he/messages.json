@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "רואה חשבון",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "זוכר עם איזה חשבון מייקרוסופט נכנסים לכל אתר, ונכנס איתו בפעם הבאה, בלי מסך \"בחירת חשבון\".",
+    "description": "Store description"
+  }
+}

@@ -1,0 +1,25 @@
+<!doctype html><html dir="rtl" lang="he"><meta charset="utf-8">
+<style>
+body{margin:0;padding:28px;font:14px -apple-system,Segoe UI,Arial;background:#f6f8fa;color:#1f2328}
+h1{font-size:18px;margin:0 0 4px} .sub{color:#59636e;margin-bottom:16px}
+h3{font-size:14px;margin:18px 0 8px;color:#59636e}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{background:#fff;border:1px solid #d1d9e0;border-radius:12px;padding:14px 16px}
+.card h2{font-size:15px;margin:0 0 2px}.card p{margin:0 0 10px;color:#59636e;font-size:13px}
+.sizes{display:flex;align-items:flex-end;gap:14px;direction:ltr;margin-bottom:12px}
+.bar{display:flex;align-items:center;gap:10px;direction:ltr;padding:7px 10px;border-radius:8px;margin-top:8px}
+.bar.light{background:#f0f0f4;border:1px solid #ddd}.bar.dark{background:#2b2a33}
+.url{flex:1;height:22px;border-radius:6px}.light .url{background:#fff}.dark .url{background:#1c1b22}
+.ico{position:relative;width:16px;height:16px}.ico img{width:16px;height:16px;display:block}
+.bdg{position:absolute;right:-6px;bottom:-5px;background:#1a7f37;color:#fff;font:700 8px/10px Arial;border-radius:5px;padding:0 3px}
+</style>
+<h1>רואה חשבון: משקפיים עגולים</h1><div class="sub">בגדלים אמיתיים (128, 48, 32, 16), ובסרגל בהיר וכהה, בלי ועם ה-✓ שמופיע אחרי שמירה.</div>
+<div id="g"></div>
+<script>
+const groups=[["",[["o1","1. קלאסי","מסגרת לבנה עבה, זרועות קצרות לצדדים, ברק על הזכוכית."],["o2","2. מסגרת דקה, גשר מקושת","גשר בצורת חור מנעול, בלי זרועות. אלגנטי, אבל דק בקטן."],["o3","3. הפוך: רקע לבן","משקפיים כחולים על אריח לבן. בולט בסרגל כהה."],["o4","4. מסגרת כהה, עדשות לבנות","עדשות לבנות עם נצנוץ ומסגרת כחול כהה. נקרא חזק בקטן."],["o5","5. גבה עליונה","קו גבה גלי מעל העדשות, כמו משקפי קלאבמאסטר עגולים."],["o6","6. מוטים","הקלאסי בזווית קלה: שובב, ושובר את הסימטריה."]]]];
+const icons=(f)=>`<div class="ico"><img src="${f}"></div><div class="ico"><img src="${f}"></div><div class="ico"><img src="${f}"><span class="bdg">✓</span></div>`;
+g.innerHTML=groups.map(([title,opts])=>(title?`<h3>${title}</h3>`:"")+`<div class="grid">`+opts.map(([k,t,d])=>`<div class="card"><h2>${t}</h2><p>${d}</p>
+<div class="sizes">${[128,48,32,16].map(s=>`<img src="icon-${k}.svg" width="${s}" height="${s}">`).join("")}</div>
+<div class="bar light"><div class="url"></div>${icons("icon-"+k+".svg")}</div>
+<div class="bar dark"><div class="url"></div>${icons("icon-"+k+".svg")}</div></div>`).join("")+`</div>`).join("");
+</script></html>

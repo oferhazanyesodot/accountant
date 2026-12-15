@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Mock picker</title>
+<style>
+  body { font-family: sans-serif; background: #e8ecff; }
+  #lightbox { width: 440px; margin: 60px auto; background: #fff; padding: 20px; }
+  .table { display: block; padding: 12px; border-bottom: 1px dashed #999; cursor: pointer; }
+  .table:hover { background: #eee; }
+</style>
+<script>
+  // Stub of the extension APIs the content script uses.
+  const P = new URLSearchParams(location.search);
+  window.__log = [];
+  // ?sites={"app.apps.contoso.com":"xd.someuser01@contoso.com"} (JSON, URL-encoded)
+  window.__store = { sites: JSON.parse(P.get("sites") || "{}") };
+  const stub = {
+    storage: { local: {
+      get: async (keys) => Object.fromEntries(keys.filter((k) => k in window.__store).map((k) => [k, window.__store[k]])),
+      set: async (o) => Object.assign(window.__store, o),
+      remove: async (keys) => [].concat(keys).forEach((k) => delete window.__store[k]),
+    } },
+    runtime: { sendMessage: async (msg) => {
+      window.__log.push(msg.type);
+      if (msg.type === "claim-autoclick") return { allowed: P.get("guard") !== "deny" };
+      if (msg.type === "get-tab-origin") return { host: P.get("tab") || null };
+      if (msg.type === "learn-site") window.__log.push("LEARN " + msg.host + " " + msg.email);
+      return {};
+    } },
+  };
+  try { Object.defineProperty(window, "chrome", { value: stub, configurable: true, writable: true }); }
+  catch { window.chrome = stub; }
+</script>
+</head>
+<body>
+<div id="lightbox">
+  <h2>Pick an account</h2>
+  <div id="tilesHolder" role="list"></div>
+</div>
+<script>
+  // Render tiles late (like the real SPA) so the MutationObserver path is exercised.
+  setTimeout(() => {
+    const plain = P.get("variant") === "plain";
+    const accounts = (P.get("accounts") || "xd.SomeUser01@contoso.com,123456789@contoso.com").split(",");
+    const holder = document.getElementById("tilesHolder");
+    for (const email of accounts) {
+      const row = document.createElement("div");
+      row.setAttribute("role", "listitem");
+      const tile = document.createElement("div");
+      tile.className = "table";
+      tile.setAttribute("role", "button");
+      if (!plain) tile.setAttribute("data-test-id", email);
+      tile.innerHTML = `<div>Some Name</div><div><small>${email}</small></div><div>Signed in</div>`;
+      tile.addEventListener("click", () => window.__log.push("CLICKED " + email));
+      const menu = document.createElement("div");
+      menu.setAttribute("role", "button");
+      menu.textContent = "⋮";
+      row.append(tile, menu);
+      holder.append(row);
+    }
+    const other = document.createElement("div");
+    other.id = "otherTile";
+    other.innerHTML = `<div class="table" role="button">Use another account</div>`;
+    holder.append(other);
+    if (P.get("password")) holder.insertAdjacentHTML("afterend", `<input type="password">`);
+  }, 300);
+</script>
+<script src="../../src/lib/team-config.js"></script>
+<script src="../../src/lib/match.js"></script>
+<script src="../../src/lib/resolve-origin.js"></script>
+<script src="../../src/lib/prefs.js"></script>
+<script src="../../src/lib/picker-dom.js"></script>
+<script src="../../src/content/login-picker.js"></script>
+</body>
+</html>

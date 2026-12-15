@@ -1,0 +1,21 @@
+{
+  "name": "accountant",
+  "version": "2.1.0",
+  "private": true,
+  "description": "Browser extension: auto-picks the team Microsoft account on the account picker.",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "test:e2e": "node test/e2e/chrome-e2e.js",
+    "icons": "node scripts/create-icons.js",
+    "build": "node scripts/build.js",
+    "build:chrome": "node scripts/build.js chrome",
+    "build:firefox": "node scripts/build.js firefox",
+    "lint:firefox": "npx web-ext lint --source-dir dist/firefox",
+    "run:firefox": "npx web-ext run --source-dir dist/firefox",
+    "store-assets": "node scripts/store-assets.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}

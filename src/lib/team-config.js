@@ -1,0 +1,30 @@
+/**
+ * Configuration shipped with the extension. Everyone who installs this build
+ * gets these values; personal settings live in prefs.js.
+ *
+ * Loaded as a classic script (content scripts, popup, options, Firefox
+ * background) and via importScripts (Chrome service worker). Also requireable
+ * from Node for unit tests.
+ */
+(function (root) {
+  const TEAM_CONFIG = Object.freeze({
+    /** Microsoft sign-in hosts where the account picker is shown. */
+    loginHosts: Object.freeze(["login.microsoftonline.com", "login.microsoft.com"]),
+
+    /**
+     * The starting value of the "only on these domains" setting. Empty means
+     * every site. A team build can ship e.g. ["example.com"]; each person can
+     * still change it in settings.
+     */
+    defaultOnlyDomains: Object.freeze([]),
+
+    /** Never auto-click twice in the same tab within this window (loop guard). */
+    autoClickCooldownMs: 30_000,
+
+    /** How long the ✓ stays on the toolbar icon after an account is saved. */
+    learnedBadgeMs: 8_000,
+  });
+
+  root.AAP = Object.assign(root.AAP || {}, { TEAM_CONFIG });
+  if (typeof module === "object" && module.exports) module.exports = { TEAM_CONFIG };
+})(typeof globalThis !== "undefined" ? globalThis : self);

@@ -1,0 +1,41 @@
+body { width: 320px; }
+
+.hdr { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; }
+.hdr h1 { margin: 0; font-size: 14px; font-weight: 600; }
+.brand { display: flex; align-items: center; gap: 8px; }
+.brand img { width: 20px; height: 20px; border-radius: 5px; display: block; }
+#view-main > .hdr h1 { font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+[dir="ltr"] #back svg { transform: scaleX(-1); }
+.hdr-back { display: flex; align-items: center; gap: 4px; margin-inline-start: -6px; }
+
+
+/* Status: a tinted icon badge and two lines of text. No boxes. */
+.hero { display: flex; gap: 12px; align-items: center; padding: 8px 16px 14px; }
+.badge { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; }
+.badge svg { width: 22px; height: 22px; }
+.badge.ok { background: var(--ok-bg); color: var(--ok); }
+.badge.warn { background: var(--warn-bg); color: var(--warn); }
+.badge.off { background: var(--off-bg); color: var(--off); }
+.badge.q { background: var(--warn-bg); color: var(--warn); }
+.hero-text { min-width: 0; flex: 1; }
+.hero-end { flex-shrink: 0; }
+.t1 { font-size: 16px; font-weight: 600; }
+.t2 { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.t3 { color: var(--off); font-size: 12px; margin-top: 2px; }
+
+.foot {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px; border-top: 1px solid var(--hair);
+  font-size: 12px; color: var(--muted);
+}
+.foot .grow { white-space: nowrap; overflow: hidden; text-overflow: ellipsis;  flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.foot .acct { color: var(--fg); }
+.avatar {
+  width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+  display: grid; place-items: center;
+  background: var(--avatar); color: var(--muted);
+}
+.avatar svg { width: 14px; height: 14px; }
+
+
+#view-settings .hdr { padding-bottom: 4px; }

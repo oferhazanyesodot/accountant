@@ -1,0 +1,75 @@
+{
+  "manifest_version": 3,
+  "default_locale": "en",
+  "name": "__MSG_extName__",
+  "version": "2.1.0",
+  "description": "__MSG_extDescription__",
+  "permissions": [
+    "storage",
+    "declarativeNetRequestWithHostAccess",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://login.microsoftonline.com/*",
+    "https://login.microsoft.com/*"
+  ],
+  "background": {
+    "service_worker": "src/background/sw.js",
+    "scripts": [
+      "src/lib/team-config.js",
+      "src/lib/match.js",
+      "src/lib/resolve-origin.js",
+      "src/lib/prefs.js",
+      "src/lib/hint-rules.js",
+      "src/background/index.js"
+    ]
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "accountant@oferhazanyesodot",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://login.microsoftonline.com/*",
+        "https://login.microsoft.com/*"
+      ],
+      "js": [
+        "src/lib/team-config.js",
+        "src/lib/match.js",
+        "src/lib/resolve-origin.js",
+        "src/lib/prefs.js",
+        "src/lib/picker-dom.js",
+        "src/content/login-picker.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "src/popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
+    "default_title": "__MSG_extName__"
+  },
+  "options_ui": {
+    "page": "src/options/options.html",
+    "open_in_tab": true
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

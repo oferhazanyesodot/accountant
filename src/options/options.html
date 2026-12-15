@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <title>רואה חשבון: הגדרות</title>
+  <script src="../ui/i18n.js"></script>
+  <script src="../ui/theme.js"></script>
+  <link rel="stylesheet" href="../ui/common.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <header class="ph">
+      <img class="logo" src="../../icons/icon48.png" alt="">
+      <div>
+        <h1 data-i18n="name">רואה חשבון</h1>
+        <div class="d" data-i18n="optionsSub"></div>
+      </div>
+      <div class="hdr-actions">
+        <div class="lang-seg"></div>
+        <button type="button" class="icon-btn theme-btn"></button>
+      </div>
+    </header>
+
+    <section class="perm" id="perm-card" hidden>
+      <div class="t" data-i18n="permTitle"></div>
+      <div class="d" data-i18n="permBody"></div>
+      <ul class="ltr" id="perm-list"></ul>
+      <button class="btn primary" type="button" id="grant" data-i18n="approve"></button>
+    </section>
+
+    <section class="perm" id="import-row" hidden>
+      <div class="t" data-i18n="importTitle"></div>
+      <div class="d" data-i18n="importBody"></div>
+      <button class="btn primary" type="button" id="import-pick" style="margin-top:10px" data-i18n="pickFile"></button>
+    </section>
+
+    <section class="sec">
+      <div class="r">
+        <div class="l"><div data-i18n="on"></div><div class="d" data-i18n="onDesc"></div></div>
+        <label class="switch"><input type="checkbox" id="enabled" data-i18n-aria="on"><span></span></label>
+      </div>
+    </section>
+    <div id="settings"></div>
+  </main>
+
+  <script src="../lib/team-config.js"></script>
+  <script src="../lib/match.js"></script>
+  <script src="../lib/resolve-origin.js"></script>
+  <script src="../lib/prefs.js"></script>
+  <script src="../ui/settings-view.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

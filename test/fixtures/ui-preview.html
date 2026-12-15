@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>UI preview</title>
+<style>
+  body { font-family: sans-serif; background: #8a8f98; margin: 16px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { font-size: 12px; color: #fff; margin-bottom: 6px; }
+  iframe { border: 0; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.35); background: #fff; }
+</style>
+</head>
+<body>
+<!--
+  Renders the real popup / options pages with a stub of the extension API.
+  Serve the repo root over http and open:
+    /test/fixtures/ui-preview.html            (popup states)
+    /test/fixtures/ui-preview.html?view=settings   (popup settings screen)
+    /test/fixtures/ui-preview.html?page=options
+  Add &lang=en for English (default: Hebrew).
+-->
+<div class="grid" id="grid"></div>
+<script>
+const QS = new URLSearchParams(location.search);
+const PAGE = QS.get("page") || "popup";
+const VIEW = QS.get("view");
+const HOSTS = ["https://login.microsoftonline.com/*", "https://login.microsoft.com/*"];
+const LOGIN = "https://login.microsoftonline.com/t/oauth2/v2.0/authorize?redirect_uri=" + encodeURIComponent("https://hr.apps.contoso.com/cb");
+
+const SITES = {
+  "argocd.apps.contoso.com": "xd.someuser01@contoso.com",
+  "partner.apps.contoso.com": "123456789@fabrikam.com",
+  "hr.contoso.com": "123456789@contoso.com",
+  "*.lab.apps.contoso.com": "manual",
+};
+const SCENARIOS = PAGE === "popup" && VIEW === "settings" ? [
+  { name: "הגדרות", store: { sites: SITES }, clicks: ["#open-options"] },
+  { name: "הגדרות, תפריט ⋯ פתוח", store: { sites: SITES }, clicks: ["#open-options", ".sec-t-row .kebab"] },
+  { name: "הגדרות, אחרי \"+ אתר עם בחירה ידנית\"", store: { sites: SITES }, clicks: ["#open-options", ".add-link button"] },
+  { name: "הגדרות, רק בדומיינים מסוימים", store: { sites: SITES, onlyDomains: ["contoso.com", "fabrikam.com"] }, clicks: ["#open-options"] },
+  { name: "הגדרות, עוד אין אתרים", store: {}, clicks: ["#open-options"] },
+] : PAGE === "popup" ? [
+  { name: "אתר עם חשבון שנלמד", url: "https://argocd.apps.contoso.com/applications", store: { sites: SITES } },
+  { name: "אתר partner, תפריט ⋯ פתוח", url: "https://partner.apps.contoso.com/", store: { sites: SITES }, clicks: ["#site-menu"] },
+  { name: "אתר שעוד לא נלמד", url: "https://grafana.apps.contoso.com/", store: { sites: SITES } },
+  { name: "בחירה ידנית (לפי תבנית)", url: "https://x.lab.apps.contoso.com/", store: { sites: SITES } },
+  { name: "מחוץ לדומיינים שנבחרו", url: "https://github.com/", store: { onlyDomains: ["contoso.com"] } },
+  { name: "דף בלי אתר (לשונית חדשה)", url: undefined, store: {} },
+  { name: "התוסף כבוי", url: "https://argocd.apps.contoso.com/", store: { enabled: false } },
+  { name: "פיירפוקס בלי הרשאה", url: undefined, store: {}, granted: false },
+] : [
+  { name: "דף הגדרות", store: { sites: SITES } },
+  { name: "דף הגדרות, נפתח מ\"ייבוא\" בפופאפ", store: { sites: SITES }, hash: "#import" },
+  { name: "דף הגדרות, פיירפוקס בלי הרשאה", store: {}, granted: false },
+];
+
+function stubSource(s) {
+  return `<script>(() => {
+    localStorage.setItem("lang", ${JSON.stringify(QS.get("lang") || "he")});
+    ${s.hash ? `try { history.replaceState(null, "", ${JSON.stringify(s.hash)}); } catch (e) {}` : ""}
+    const store = ${JSON.stringify(s.store)};
+    const listeners = [];
+    window.chrome = {
+      storage: {
+        local: {
+          get: async (keys) => Object.fromEntries((keys || Object.keys(store)).filter(k => k in store).map(k => [k, store[k]])),
+          set: async (o) => { Object.assign(store, o); listeners.forEach(f => f({}, "local")); },
+          remove: async (keys) => { [].concat(keys).forEach(k => delete store[k]); },
+        },
+        onChanged: { addListener: (f) => listeners.push(f) },
+      },
+      tabs: { query: async () => [{ id: 1, url: ${JSON.stringify(s.url)} }], create: () => {} },
+      permissions: { contains: async () => ${s.granted !== false}, request: async () => true },
+      runtime: {
+        getManifest: () => ({ host_permissions: ${JSON.stringify(HOSTS)} }),
+        sendMessage: async () => ({ host: null }),
+        openOptionsPage: () => {},
+      },
+    };
+  })();<\/script>`;
+}
+
+async function main() {
+  const src = `/src/${PAGE}/${PAGE}.html`;
+  const html = await (await fetch(src)).text();
+  const grid = document.getElementById("grid");
+  const only = new URLSearchParams(location.search).get("only");
+  for (const s of only == null ? SCENARIOS : [SCENARIOS[Number(only)]]) {
+    const fig = document.createElement("figure");
+    const cap = document.createElement("figcaption");
+    cap.textContent = s.name;
+    const frame = document.createElement("iframe");
+    frame.width = PAGE === "popup" ? 320 : 720;
+    frame.height = PAGE === "popup" ? 260 : 900;
+    frame.srcdoc = html.replace("<head>", `<head><base href="${new URL(src, location.href)}">${stubSource(s)}`);
+    frame.onload = async () => {
+      const doc = frame.contentDocument;
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      await wait(120);
+      for (const sel of s.clicks || []) {
+        doc.querySelector(sel).click();
+        await wait(80);
+      }
+      if (s.type) doc.querySelector(".add input").value = s.type;
+      if (s.submit) doc.querySelector(".add").requestSubmit();
+      await wait(120);
+      frame.height = doc.body.scrollHeight;
+    };
+    fig.append(cap, frame);
+    grid.append(fig);
+  }
+}
+main();
+</script>
+</body>
+</html>

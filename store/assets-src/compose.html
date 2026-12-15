@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Store asset</title>
+<!--
+  One store image per URL, rendered by scripts/store-assets.js:
+    ?shot=1..5&lang=en|he            screenshot, 1280×800
+    ?promo=small|marquee&lang=en|he  promo tile, 440×280 / 1400×560
+  The popups are the real extension pages (src/popup/popup.html) with a stub
+  of the extension API and made-up data. Serve the repo root over http.
+-->
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    width: 1280px; height: 800px; overflow: hidden; position: relative;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    background: radial-gradient(120% 90% at 50% 0%, #1a73e8 0%, #0b5cc4 45%, #0a3069 100%);
+    color: #fff;
+  }
+  .head { position: absolute; top: 58px; left: 0; right: 0; text-align: center; padding: 0 80px; }
+  .head h1 { margin: 0; font-size: 50px; font-weight: 800; letter-spacing: -.02em; line-height: 1.12; }
+  .head p { margin: 14px 0 0; font-size: 23px; opacity: .86; line-height: 1.35; }
+
+  .win {
+    position: absolute; left: 120px; top: 214px; width: 1040px; height: 640px;
+    background: #f6f8fa; border-radius: 14px; overflow: hidden;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .08);
+    direction: ltr;
+  }
+  .chrome { height: 46px; background: #e3e6ea; display: flex; align-items: center; gap: 12px; padding: 0 14px; }
+  .dots { display: flex; gap: 7px; }
+  .dots i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; display: block; }
+  .dots i:nth-child(2) { background: #febc2e; } .dots i:nth-child(3) { background: #28c840; }
+  .url { flex: 1; height: 30px; border-radius: 15px; background: #fff; color: #3c4043; font-size: 14px; display: flex; align-items: center; padding: 0 14px; gap: 6px; }
+  .url .lock { width: 12px; height: 12px; opacity: .6; }
+  .tb { display: flex; align-items: center; gap: 12px; }
+  .tb .puzzle { width: 18px; height: 18px; color: #5f6368; }
+  .ext { position: relative; width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; }
+  .ext.active { background: rgba(0, 0, 0, .09); }
+  .ext img { width: 18px; height: 18px; display: block; }
+  .ext .badge { position: absolute; right: -5px; bottom: -4px; background: #1a7f37; color: #fff; font: 700 9px/12px Arial; border-radius: 6px; padding: 0 3px; }
+
+  .page { position: absolute; top: 46px; left: 0; right: 0; bottom: 0; color: #1f2328; }
+  .appbar { height: 54px; background: #fff; border-bottom: 1px solid #d8dee4; display: flex; align-items: center; gap: 12px; padding: 0 24px; font-weight: 700; font-size: 17px; }
+  .appbar .logo { width: 26px; height: 26px; border-radius: 7px; background: linear-gradient(135deg, #8250df, #bf3989); }
+  .appbar .nav { display: flex; gap: 22px; margin-left: 26px; font-weight: 500; font-size: 14px; color: #59636e; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; padding: 24px; }
+  .card { background: #fff; border: 1px solid #d8dee4; border-radius: 10px; padding: 16px; height: 150px; }
+  .card b { display: block; font-size: 15px; margin-bottom: 10px; }
+  .bar { height: 9px; border-radius: 5px; background: #e6eaef; margin: 9px 0; }
+  .pill { display: inline-block; font-size: 12px; padding: 2px 9px; border-radius: 10px; background: #dafbe1; color: #1a7f37; font-weight: 600; }
+
+  /* Real size is 320px wide; zoomed so it reads in a 1280px screenshot. top/right are in zoomed units. */
+  .popup {
+    position: absolute; top: 40px; right: 11px; width: 320px; border: 0; border-radius: 10px; zoom: 1.3;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, .28), 0 0 0 1px rgba(0, 0, 0, .1); background: #fff;
+  }
+
+  /* Microsoft-style account picker, drawn generically (no logos) */
+  .signin { position: absolute; inset: 0; background: #f2f2f2; display: grid; place-items: start center; padding-top: 56px; }
+  .box { width: 440px; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .2); padding: 40px 44px 34px; font-family: "Segoe UI", -apple-system, Arial, sans-serif; }
+  .box h2 { font-size: 24px; font-weight: 600; margin: 0 0 18px; color: #1b1b1b; }
+  .tile { display: flex; align-items: center; gap: 14px; padding: 12px 10px; margin: 0 -10px; color: #1b1b1b; }
+  .tile.hover { background: #e6e6e6; }
+  .tile .av { width: 40px; height: 40px; border-radius: 50%; background: #c7d7ef; color: #0a3069; display: grid; place-items: center; font-weight: 600; font-size: 15px; }
+  .tile .av.plus { background: #eee; color: #555; font-size: 24px; font-weight: 300; }
+  .tile .n { font-size: 15px; } .tile .e { font-size: 13px; color: #555; }
+  .cursor { position: absolute; width: 24px; height: 24px; }
+  .callout {
+    position: absolute; top: 56px; right: 8px; background: #fff; color: #1f2328; border-radius: 12px; padding: 14px 18px;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, .28); font-size: 18px; display: flex; gap: 12px; align-items: center;
+  }
+  .callout small { display: block; font-size: 15px; color: #59636e; margin-top: 2px; }
+  .callout .ok { width: 26px; height: 26px; border-radius: 50%; background: #dafbe1; color: #1a7f37; display: grid; place-items: center; font-weight: 800; flex-shrink: 0; }
+  .callout::before { content: ""; position: absolute; top: -7px; right: 30px; width: 14px; height: 14px; background: #fff; transform: rotate(45deg); }
+  bdi { unicode-bidi: isolate; }
+
+  .pair { position: absolute; top: 236px; left: 0; right: 0; display: flex; justify-content: center; gap: 48px; align-items: flex-start; }
+  .pair .popup { position: static; box-shadow: 0 24px 60px rgba(0, 0, 0, .45); zoom: 1.45; }
+  .facts { position: absolute; top: 560px; left: 0; right: 0; display: flex; justify-content: center; gap: 18px; }
+  .facts span { background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .22); border-radius: 22px; padding: 10px 20px; font-size: 19px; display: flex; gap: 9px; align-items: center; }
+  .facts b { color: #7ee2a8; }
+
+  /* promo tiles */
+  body.promo-small { width: 440px; height: 280px; }
+  body.promo-marquee { width: 1400px; height: 560px; }
+  .promo { position: absolute; inset: 0; display: flex; align-items: center; gap: 26px; padding: 0 40px; }
+  .promo img.big { width: 104px; height: 104px; filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .35)); }
+  .promo h1 { margin: 0; font-size: 40px; font-weight: 800; letter-spacing: -.02em; }
+  .promo p { margin: 8px 0 0; font-size: 17px; opacity: .88; line-height: 1.35; }
+  body.promo-marquee .promo { padding: 0 90px; gap: 40px; }
+  body.promo-marquee .promo img.big { width: 168px; height: 168px; }
+  body.promo-marquee .promo h1 { font-size: 72px; }
+  body.promo-marquee .promo p { font-size: 28px; max-width: 560px; }
+  body.promo-marquee .promo .popup { position: static; margin-inline-start: auto; box-shadow: 0 24px 60px rgba(0, 0, 0, .45); }
+</style>
+</head>
+<body>
+<script>
+const QS = new URLSearchParams(location.search);
+const LANG = QS.get("lang") === "he" ? "he" : "en";
+const SHOT = Number(QS.get("shot") || 0);
+const PROMO = QS.get("promo");
+const RTL = LANG === "he";
+
+const SITES = {
+  "ops.contoso.com": "dana@contoso.com",
+  "billing.fabrikam.com": "dana.cohen@fabrikam.com",
+  "admin.contoso.com": "dana.admin@contoso.com",
+  "*.lab.contoso.com": "manual",
+};
+
+const TEXT = {
+  en: {
+    1: ["Skip the “Pick an account” screen", "Accountant signs you in to each site with the Microsoft account you use there."],
+    2: ["Learns from your first sign-in", "Pick an account once. Next time, you’re straight in."],
+    3: ["A different account for every site", "Every site in one place. Remove, add, export and import."],
+    4: ["You stay in control", "Switch accounts, or always pick by hand, per site."],
+    5: ["Private by design", "Runs only on Microsoft’s sign-in pages. Nothing leaves your browser."],
+    saved: "Saved for ",
+    pick: "Pick an account",
+    another: "Use another account",
+    facts: ["No servers", "No analytics", "Never reads passwords"],
+    app: "Contoso Ops", nav: ["Dashboards", "Deployments", "Alerts"],
+    cards: ["Deployments", "Pipelines", "Incidents"],
+    name: "Accountant", tagline: "Signs you in to each site with the right Microsoft account.",
+  },
+  he: {
+    1: ["בלי מסך \"בחירת חשבון\"", "רואה חשבון נכנס לכל אתר עם חשבון המייקרוסופט שאתה משתמש בו שם."],
+    2: ["לומד מההתחברות הראשונה", "בוחרים חשבון פעם אחת. בפעם הבאה נכנסים ישר."],
+    3: ["חשבון אחר לכל אתר", "כל האתרים במקום אחד: מסירים, מוסיפים, מייצאים ומייבאים."],
+    4: ["השליטה אצלך", "מחליפים חשבון, או בוחרים תמיד ידנית, לכל אתר בנפרד."],
+    5: ["פרטי מהיסוד", "רץ רק בדפי ההתחברות של מייקרוסופט. שום דבר לא יוצא מהדפדפן."],
+    saved: "נשמר ל-",
+    pick: "בחר חשבון",
+    another: "השתמש בחשבון אחר",
+    facts: ["בלי שרתים", "בלי אנליטיקס", "לא קורא סיסמאות"],
+    app: "Contoso Ops", nav: ["Dashboards", "Deployments", "Alerts"],
+    cards: ["Deployments", "Pipelines", "Incidents"],
+    name: "רואה חשבון", tagline: "נכנס לכל אתר עם חשבון המייקרוסופט הנכון.",
+  },
+}[LANG];
+
+const ICON = "/icons/icon128.png";
+const PUZZLE = '<svg class="puzzle" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 11H19V7a2 2 0 0 0-2-2h-4V3.5a2.5 2.5 0 0 0-5 0V5H4a2 2 0 0 0-2 2v3.8h1.5a2.7 2.7 0 0 1 0 5.4H2V20a2 2 0 0 0 2 2h3.8v-1.5a2.7 2.7 0 0 1 5.4 0V22H17a2 2 0 0 0 2-2v-4h1.5a2.5 2.5 0 0 0 0-5Z"/></svg>';
+const LOCK = '<svg class="lock" viewBox="0 0 24 24" fill="currentColor"><path d="M17 9V7A5 5 0 0 0 7 7v2H5v13h14V9h-2Zm-8 0V7a3 3 0 0 1 6 0v2H9Z"/></svg>';
+const CURSOR = '<svg class="cursor" viewBox="0 0 24 24"><path d="M5 2l14 10-6.2 1.2L16 20l-2.6 1.2-3.2-6.8L5 18.6Z" fill="#000" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+
+function el(html) {
+  const t = document.createElement("template");
+  t.innerHTML = html.trim();
+  return t.content.firstChild;
+}
+
+function stub({ url, store }) {
+  return `<script>(() => {
+    localStorage.setItem("lang", ${JSON.stringify(LANG)});
+    const store = ${JSON.stringify(store)};
+    const listeners = [];
+    window.chrome = {
+      storage: {
+        local: {
+          get: async (keys) => Object.fromEntries((keys || Object.keys(store)).filter(k => k in store).map(k => [k, store[k]])),
+          set: async (o) => { Object.assign(store, o); listeners.forEach(f => f({}, "local")); },
+          remove: async (keys) => { [].concat(keys).forEach(k => delete store[k]); },
+        },
+        onChanged: { addListener: (f) => listeners.push(f) },
+      },
+      tabs: { query: async () => [{ id: 1, url: ${JSON.stringify(url)} }], create: () => {} },
+      permissions: { contains: async () => true, request: async () => true },
+      runtime: {
+        getManifest: () => ({ host_permissions: ["https://login.microsoftonline.com/*", "https://login.microsoft.com/*"] }),
+        sendMessage: async () => ({}),
+        openOptionsPage: () => {},
+      },
+    };
+  })();<\/script>`;
+}
+
+/** The real popup in an iframe. Resolves once painted, with clicks applied. */
+async function popup(parent, { url, store = { sites: SITES }, clicks = [], theme = "light" }) {
+  const src = "/src/popup/popup.html";
+  const html = await (await fetch(src)).text();
+  const frame = document.createElement("iframe");
+  frame.className = "popup";
+  frame.width = 320;
+  frame.height = 200;
+  frame.srcdoc = html.replace("<head>", `<head><base href="${new URL(src, location.href)}">${stub({ url, store })}`);
+  parent.append(frame);
+  await new Promise((r) => (frame.onload = r));
+  const doc = frame.contentDocument;
+  doc.documentElement.dataset.theme = theme;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  await wait(150);
+  for (const sel of clicks) {
+    doc.querySelector(sel).click();
+    await wait(120);
+  }
+  doc.activeElement && doc.activeElement.blur();
+  await wait(80);
+  frame.height = doc.body.scrollHeight;
+  frame.style.background = theme === "dark" ? "#0d1117" : "#fff";
+  return frame;
+}
+
+function headline(n) {
+  const [h, p] = TEXT[n];
+  document.body.append(el(`<div class="head" dir="${RTL ? "rtl" : "ltr"}"><h1>${h}</h1><p>${p}</p></div>`));
+}
+
+function browserWindow(host, { badge = false, active = false } = {}) {
+  const w = el(`<div class="win">
+    <div class="chrome"><div class="dots"><i></i><i></i><i></i></div>
+      <div class="url">${LOCK}<span>https://${host}/</span></div>
+      <div class="tb">${PUZZLE}<span class="ext ${active ? "active" : ""}"><img src="/icons/icon32.png">${badge ? '<span class="badge">✓</span>' : ""}</span></div></div>
+    <div class="page"></div></div>`);
+  document.body.append(w);
+  return w;
+}
+
+function appPage(page) {
+  page.append(el(`<div><div class="appbar"><span class="logo"></span>${TEXT.app}<span class="nav">${TEXT.nav.map((n) => `<span>${n}</span>`).join("")}</span></div>
+    <div class="grid">${[0, 1, 2, 3, 4, 5].map((i) => `<div class="card"><b>${TEXT.cards[i % 3]}</b>${i % 2 ? '<span class="pill">Healthy</span>' : ""}<div class="bar" style="width:${70 + (i * 7) % 25}%"></div><div class="bar" style="width:${40 + (i * 13) % 40}%"></div><div class="bar" style="width:${55 + (i * 11) % 30}%"></div></div>`).join("")}</div></div>`));
+}
+
+async function main() {
+  if (PROMO) {
+    document.body.className = `promo-${PROMO}`;
+    const p = el(`<div class="promo" dir="${RTL ? "rtl" : "ltr"}"><img class="big" src="${ICON}"><div><h1>${TEXT.name}</h1><p>${TEXT.tagline}</p></div></div>`);
+    document.body.append(p);
+    if (PROMO === "marquee") await popup(p, { url: "https://ops.contoso.com/" });
+  } else if (SHOT === 1) {
+    headline(1);
+    const w = browserWindow("ops.contoso.com", { active: true });
+    appPage(w.querySelector(".page"));
+    await popup(w, { url: "https://ops.contoso.com/dashboards" });
+  } else if (SHOT === 2) {
+    headline(2);
+    const w = browserWindow("login.microsoftonline.com", { badge: true });
+    const page = w.querySelector(".page");
+    page.append(el(`<div class="signin"><div class="box" dir="${RTL ? "rtl" : "ltr"}"><h2>${TEXT.pick}</h2>
+      <div class="tile"><span class="av">DC</span><div><div class="n">Dana Cohen</div><div class="e">dana@contoso.com</div></div></div>
+      <div class="tile hover" id="picked"><span class="av">DC</span><div><div class="n">Dana Cohen</div><div class="e">dana.cohen@fabrikam.com</div></div></div>
+      <div class="tile"><span class="av">DA</span><div><div class="n">Dana (admin)</div><div class="e">dana.admin@contoso.com</div></div></div>
+      <div class="tile"><span class="av plus">+</span><div class="n">${TEXT.another}</div></div></div></div>`));
+    const t = page.querySelector("#picked").getBoundingClientRect();
+    const wr = page.getBoundingClientRect();
+    const c = el(CURSOR);
+    c.style.left = `${t.left - wr.left + (RTL ? 70 : 250)}px`;
+    c.style.top = `${t.top - wr.top + 26}px`;
+    page.append(c);
+    w.append(el(`<div class="callout" dir="${RTL ? "rtl" : "ltr"}"><span class="ok">✓</span><span>${TEXT.saved}<bdi dir="ltr">billing.fabrikam.com</bdi><small><bdi dir="ltr">dana.cohen@fabrikam.com</bdi></small></span></div>`));
+  } else if (SHOT === 3) {
+    headline(3);
+    const w = browserWindow("ops.contoso.com", { active: true });
+    appPage(w.querySelector(".page"));
+    const f = await popup(w, { url: "https://ops.contoso.com/", clicks: ["#open-options"] });
+    f.style.zoom = 1.2; // the settings screen is tall
+    f.style.top = "43px";
+    f.style.right = "12px";
+  } else if (SHOT === 4) {
+    headline(4);
+    const w = browserWindow("billing.fabrikam.com", { active: true });
+    appPage(w.querySelector(".page"));
+    const f = await popup(w, { url: "https://billing.fabrikam.com/invoices" });
+    f.contentDocument.querySelector("#site-menu").click();
+    await new Promise((r) => setTimeout(r, 150));
+  } else if (SHOT === 5) {
+    headline(5);
+    const pair = el('<div class="pair"></div>');
+    document.body.append(pair);
+    await popup(pair, { url: "https://ops.contoso.com/", theme: "light" });
+    await popup(pair, { url: "https://billing.fabrikam.com/", theme: "dark" });
+    document.body.append(el(`<div class="facts" dir="${RTL ? "rtl" : "ltr"}">${TEXT.facts.map((f) => `<span><b>✓</b>${f}</span>`).join("")}</div>`));
+  }
+  window.__ready = true;
+}
+main();
+</script>
+</body>
+</html>

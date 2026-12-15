@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "Accountant",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "Remembers which Microsoft account you use on each site, and signs you in with it next time, without the \"Pick an account\" screen.",
+    "description": "Store description"
+  }
+}

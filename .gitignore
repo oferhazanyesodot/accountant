@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.DS_Store
+*.crx
+*.pem
+*.zip
+
+# Early design mockups from before the extension went generic (kept locally, not published)
+design/final-option.*
+design/learn-options.*
+design/popup-options.*
+design/settings-options.*
