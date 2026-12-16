@@ -34,4 +34,4 @@
 
 ## פיירפוקס / Zen
 
-לא מעלים ל-Firefox Add-ons. בפיירפוקס טוענים את התוסף מחנות כרום דרך תוסף שמתקין תוספי כרום, או טוענים ידנית את `dist/firefox` (`about:debugging` → Load Temporary Add-on).
+לא מעלים ל-Firefox Add-ons. בפיירפוקס טוענים את התוסף מחנות כרום דרך תוסף שמתקין תוספי כרום, או מריצים `npm run build:firefox` וטוענים ידנית את `dist/firefox` (`about:debugging` → Load Temporary Add-on).

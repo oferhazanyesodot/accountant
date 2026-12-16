@@ -52,7 +52,8 @@ Kept in `chrome.storage.local`: in this browser only, never synced.
 ```bash
 npm test                 # unit tests (node:test, no dependencies)
 npm run test:e2e         # the built Chrome extension in a real browser, see below
-npm run build            # dist/chrome + dist/firefox + zips
+npm run build            # dist/chrome + dist/accountant-chrome-<ver>.zip (old zips are removed)
+npm run build:firefox    # dist/firefox + its zip, only if you need it
 npm run icons            # icons/icon.svg → icons/icon{16,32,48,128}.png (needs the e2e env vars)
 ```
 
@@ -77,7 +78,7 @@ The root `manifest.json` loads as-is in both Chrome and Firefox (`service_worker
 ## Distribution
 
 - **Chrome Web Store**: upload `dist/accountant-chrome-<ver>.zip`. Everything for the listing (texts to paste, permission justifications, privacy answers, screenshots and promo tiles in English and Hebrew) is in [`store/`](store/README.md). `npm run store-assets` re-renders the images.
-- **Firefox / Zen**: not published to Firefox Add-ons. Load `dist/firefox` by hand, or install from the Chrome Web Store through an add-on that installs Chrome extensions.
+- **Firefox / Zen**: not published to Firefox Add-ons. Load it by hand (`npm run build:firefox`, then `dist/firefox`), or install from the Chrome Web Store through an add-on that installs Chrome extensions.
 
 ## License
 

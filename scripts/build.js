@@ -56,7 +56,10 @@ function build(target, manifest) {
   fs.writeFileSync(path.join(out, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 
   const zip = path.join(DIST, `accountant-${target}-${manifest.version}.zip`);
-  fs.rmSync(zip, { force: true });
+  // Keep one zip per browser: drop this browser's zips from earlier versions.
+  for (const f of fs.readdirSync(DIST)) {
+    if (f.endsWith(".zip") && f.includes(`-${target}-`)) fs.rmSync(path.join(DIST, f), { force: true });
+  }
   execFileSync("zip", ["-qrX", zip, "."], { cwd: out });
   console.log(`✓ ${target}: ${path.relative(ROOT, out)}  →  ${path.relative(ROOT, zip)}`);
 }
