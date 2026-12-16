@@ -25,8 +25,8 @@ function setText(el, ...parts) {
  * opened the popup on it.
  */
 async function activeAppHost(tab) {
-  const host = AAP.hostFromUrl(tab.url);
-  if (!host) return null; // no host permission for this tab, or not https
+  const host = AAP.siteFromUrl(tab.url);
+  if (!host) return null; // no host permission for this tab, or not https (nor a loopback SAML page)
   if (!AAP.isLoginHost(host, TEAM_CONFIG.loginHosts)) return host;
   const { host: origin } = await AAP.resolveOrigin({
     href: tab.url,

@@ -13,6 +13,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_CORE || "playwright-core");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const zlib = require("zlib");
 
 const EXT = path.resolve(process.argv[2] || path.join(__dirname, "..", "..", "dist", "chrome"));
 const CFT = process.env.CHROME_FOR_TESTING;
@@ -51,7 +52,10 @@ async function main() {
     const u = new URL(req.url());
     if (u.hostname === "login.microsoftonline.com") {
       log.loginUrls.push(req.url());
-      const redirect = u.searchParams.get("redirect_uri");
+      // SAML (like the AWS VPN Client): the return address is inside SAMLRequest.
+      const saml = u.searchParams.get("SAMLRequest");
+      const acs = saml && /AssertionConsumerServiceURL="([^"]+)"/.exec(zlib.inflateRawSync(Buffer.from(saml, "base64")).toString())[1];
+      const redirect = u.searchParams.get("redirect_uri") || acs;
       if (u.searchParams.get("login_hint")) {
         // Microsoft: hinted account is signed in → straight back, no picker.
         const back = `${redirect}?code=hinted&account=${encodeURIComponent(u.searchParams.get("login_hint"))}`;
@@ -74,6 +78,10 @@ async function main() {
         return route.fulfill({ contentType: "text/html", body: `<script>location.replace(${JSON.stringify(login)})</script>` });
       }
       return route.fulfill({ contentType: "text/html", body: `<title>callback</title>${u.search}` });
+    }
+    if (u.hostname === "127.0.0.1" && u.port === "35001") {
+      // The VPN client's local listener.
+      return route.fulfill({ contentType: "text/html", body: `<title>Authentication successful</title>${u.search}` });
     }
     return route.abort();
   });
@@ -223,6 +231,18 @@ async function main() {
   results.push(await run("14b. ...and what the user picks replaces it", start(HR, PICKER), { result: "user picked", account: ID }, { pick: ID }));
   await settle();
   check("   hr.contoso.com relearned", (await sites())[HR] === ID);
+
+  // AWS VPN Client: the app opens Microsoft's SAML page directly; the answer goes to http://127.0.0.1:35001.
+  const VPN = "127.0.0.1:35001";
+  const vpnXml = `<samlp:AuthnRequest xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol" ID="_v" Version="2.0" AssertionConsumerServiceURL="http://${VPN}" ProtocolBinding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST"><saml:Issuer xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion">urn:amazon:webservices:clientvpn</saml:Issuer></samlp:AuthnRequest>`;
+  const vpnLogin = `https://login.microsoftonline.com/${TENANT}/saml2?SAMLRequest=${encodeURIComponent(zlib.deflateRawSync(Buffer.from(vpnXml)).toString("base64"))}&RelayState=x`;
+  results.push(await run("17. VPN client (SAML to 127.0.0.1:35001): first time, the user's pick is saved", vpnLogin,
+    { pickerShown: true, result: "user picked", account: PARTNER, saved: true }, { pick: PARTNER }));
+  await settle();
+  check("   learned 127.0.0.1:35001", (await sites())[VPN] === PARTNER, JSON.stringify(await sites()));
+  check("   no login_hint rule for it", !(await rules()).some((r) => r.condition.regexFilter.includes("127")));
+  results.push(await run("17b. ...next time the saved account is clicked", vpnLogin,
+    { hintSent: null, pickerShown: true, result: "picked", account: PARTNER, saved: false }));
 
   await setPrefs({ enabled: false }); await settle();
   results.push(await run("15. extension switched off: nothing happens", start(ARGO), { hintSent: null, pickerShown: true, result: "stayed on picker" }));

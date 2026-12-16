@@ -102,3 +102,23 @@ test("decide", () => {
   assert.equal(d(null).reason, "unknown-origin");
   assert.equal(d("app.apps.contoso.com", { ...prefs, enabled: false }).reason, "disabled");
 });
+
+test("loopback sites keep their port", () => {
+  assert.equal(m.normalizeSitePattern("127.0.0.1:35001"), "127.0.0.1:35001");
+  assert.equal(m.normalizeSitePattern("http://127.0.0.1:35001/auth"), "127.0.0.1:35001");
+  assert.equal(m.normalizeSitePattern("LOCALHOST:8400"), "localhost:8400");
+  assert.equal(m.normalizeSitePattern("127.0.0.1:0"), null);
+  assert.equal(m.normalizeSitePattern("127.0.0.1:99999"), null);
+  assert.equal(m.normalizeSitePattern("localhost"), null);
+  // Other hosts still drop the port, as before.
+  assert.equal(m.normalizeSitePattern("ops.contoso.com:8443"), "ops.contoso.com");
+  const sites = { "127.0.0.1:35001": "dana@contoso.com" };
+  assert.deepEqual(m.lookupSite("127.0.0.1:35001", sites), { pattern: "127.0.0.1:35001", value: "dana@contoso.com" });
+  assert.equal(m.lookupSite("127.0.0.1:35002", sites), null);
+});
+
+test("inScope ignores a loopback site's port", () => {
+  assert.ok(m.inScope("127.0.0.1:35001", []));
+  assert.ok(m.inScope("127.0.0.1:35001", ["127.0.0.1"]));
+  assert.ok(!m.inScope("127.0.0.1:35001", ["contoso.com"]));
+});

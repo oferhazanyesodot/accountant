@@ -9,6 +9,8 @@
   const SAFE_EMAIL_RE = /^[a-z0-9._-]+@[a-z0-9.-]+\.[a-z]{2,}$/;
   /** Site value meaning "always let me pick on this site". */
   const MANUAL = "manual";
+  /** A site on this computer, named with its port: "127.0.0.1:35001", "localhost:8400". */
+  const LOOPBACK_PORT_RE = /^(127\.0\.0\.1|localhost):\d{1,5}$/;
 
   function normalizeHost(host) {
     return String(host || "").trim().toLowerCase().replace(/\.+$/, "");
@@ -26,10 +28,11 @@
     return (suffixes || []).some((s) => hostMatchesSuffix(host, s));
   }
 
-  /** The "only on these domains" setting: empty means every site. */
+  /** The "only on these domains" setting: empty means every site. A loopback site's port is ignored here. */
   function inScope(host, onlyDomains) {
-    if (!normalizeHost(host)) return false;
-    return !(onlyDomains && onlyDomains.length) || isAllowedHost(host, onlyDomains);
+    const h = normalizeHost(host).replace(LOOPBACK_PORT_RE, "$1");
+    if (!h) return false;
+    return !(onlyDomains && onlyDomains.length) || isAllowedHost(h, onlyDomains);
   }
 
   /** "contoso.com", "*.contoso.com", "https://x.contoso.com/…" → "contoso.com"; null if not a domain. */
@@ -51,6 +54,12 @@
   function normalizeSitePattern(input) {
     let s = String(input || "").trim().toLowerCase();
     if (!s) return null;
+    // A loopback site keeps its port: "http://127.0.0.1:35001/x" → "127.0.0.1:35001".
+    const loop = /^(?:https?:\/\/)?(127\.0\.0\.1|localhost):(\d{1,5})(?:[/?#]|$)/.exec(s);
+    if (loop) {
+      const port = Number(loop[2]);
+      return port >= 1 && port <= 65535 ? `${loop[1]}:${port}` : null;
+    }
     let wildcard = false;
     if (s.startsWith("*.")) {
       wildcard = true;

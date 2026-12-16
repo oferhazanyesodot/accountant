@@ -120,3 +120,11 @@ test("rule ids are unique and every regex compiles", () => {
   assert.equal(new Set(rules.map((r) => r.id)).size, rules.length);
   for (const r of rules) assert.doesNotThrow(() => new RegExp(r.condition.regexFilter));
 });
+
+test("loopback SAML sites get no login_hint rule (they are clicked on the picker)", () => {
+  const rules = buildHintRules({
+    prefs: prefs({ onlyDomains: [], sites: { "127.0.0.1:35001": EMAIL } }),
+    config,
+  });
+  assert.deepEqual(rules, []);
+});

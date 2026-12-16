@@ -45,7 +45,11 @@
     if (!prefs.enabled) return [];
     const learned = Object.entries(prefs.sites || {}).filter(
       ([pattern, email]) =>
-        email !== MANUAL && !pattern.startsWith("*.") && isUsableEmail(email) && inScope(pattern, prefs.onlyDomains)
+        email !== MANUAL &&
+        !pattern.startsWith("*.") &&
+        !pattern.includes(":") && // loopback SAML sites: no redirect_uri to match; the picker is clicked instead
+        isUsableEmail(email) &&
+        inScope(pattern, prefs.onlyDomains)
     );
     if (!learned.length) return [];
 

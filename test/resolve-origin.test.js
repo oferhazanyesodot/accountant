@@ -79,3 +79,27 @@ test("resolveOrigin: tab fallback only when nothing else names a host", async ()
   const none = await r.resolveOrigin({ href: `${LOGIN}/x`, referrer: "", loginHosts });
   assert.deepEqual(none, { host: null, source: "none" });
 });
+
+test("SAML return address on this computer (AWS VPN Client) is a site with its port", async () => {
+  const href = `${LOGIN}/saml2?SAMLRequest=${encodeURIComponent(samlRequest("http://127.0.0.1:35001"))}`;
+  assert.deepEqual(await r.hostsFromLoginUrl(href), ["127.0.0.1:35001"]);
+  const res = await r.resolveOrigin({ href, referrer: null, loginHosts });
+  assert.deepEqual(res, { host: "127.0.0.1:35001", source: "url" });
+  const local = `${LOGIN}/saml2?SAMLRequest=${encodeURIComponent(samlRequest("http://localhost:8400/saml"))}`;
+  assert.deepEqual(await r.hostsFromLoginUrl(local), ["localhost:8400"]);
+});
+
+test("loopback is accepted only for SAML: not OAuth redirect_uri, wreply, other http hosts", async () => {
+  const oauth = `${LOGIN}/oauth2/v2.0/authorize?redirect_uri=${encodeURIComponent("http://localhost:53412")}`;
+  assert.deepEqual(await r.hostsFromLoginUrl(oauth), []);
+  const wsfed = `${LOGIN}/wsfed?wreply=${encodeURIComponent("http://127.0.0.1:35001/")}`;
+  assert.deepEqual(await r.hostsFromLoginUrl(wsfed), []);
+  for (const acs of ["http://10.0.0.5:35001", "http://app.contoso.com:35001", "http://127.0.0.2:35001", "ftp://127.0.0.1:35001"]) {
+    const href = `${LOGIN}/saml2?SAMLRequest=${encodeURIComponent(samlRequest(acs))}`;
+    assert.deepEqual(await r.hostsFromLoginUrl(href), [], acs);
+  }
+  assert.equal(r.siteFromUrl("http://127.0.0.1:35001/"), "127.0.0.1:35001");
+  assert.equal(r.siteFromUrl("http://127.0.0.1/"), "127.0.0.1:80");
+  assert.equal(r.siteFromUrl("https://ops.contoso.com/x"), "ops.contoso.com");
+  assert.equal(r.siteFromUrl("http://ops.contoso.com/"), null);
+});

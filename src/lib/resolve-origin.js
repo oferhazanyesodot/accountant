@@ -5,6 +5,13 @@
  *   - WS-Federation:  wreply
  *   - SAML redirect:  SAMLRequest (base64 + raw deflate) → AssertionConsumerServiceURL
  *
+ * Sites are https hosts. The one exception is a SAML return address on this
+ * computer (http://127.0.0.1:<port> or http://localhost:<port>), which desktop
+ * apps such as the AWS VPN Client use: that site is "127.0.0.1:35001". Its port
+ * is part of the name, since a SAML return address is registered exactly with
+ * Microsoft. OAuth loopback redirects are not accepted: their ports are random
+ * per sign-in (RFC 8252), so they would never match twice.
+ *
  * Pure apart from atob / DecompressionStream, which exist in both browsers
  * and in Node 18+.
  */
@@ -18,6 +25,26 @@
     } catch {
       return null;
     }
+  }
+
+  const LOOPBACK = ["127.0.0.1", "localhost"];
+
+  /** "127.0.0.1:35001" for http://127.0.0.1:35001/…, or null. */
+  function loopbackSiteFromUrl(value) {
+    if (!value) return null;
+    try {
+      const u = new URL(value);
+      const host = u.hostname.toLowerCase();
+      if (u.protocol !== "http:" || !LOOPBACK.includes(host)) return null;
+      return `${host}:${u.port || "80"}`;
+    } catch {
+      return null;
+    }
+  }
+
+  /** The site of a page or return address: an https host, or a loopback "host:port". */
+  function siteFromUrl(value) {
+    return hostFromUrl(value) || loopbackSiteFromUrl(value);
   }
 
   function base64ToBytes(b64) {
@@ -82,7 +109,7 @@
     const saml = params.get("SAMLRequest");
     if (saml) {
       const xml = await decodeSamlRequest(saml);
-      push(hostFromUrl(acsUrlFromSamlXml(xml)));
+      push(siteFromUrl(acsUrlFromSamlXml(xml)));
     }
     return hosts;
   }
@@ -111,7 +138,7 @@
     return { host: null, source: "none" };
   }
 
-  const api = { hostFromUrl, decodeSamlRequest, acsUrlFromSamlXml, hostsFromLoginUrl, resolveOrigin };
+  const api = { hostFromUrl, loopbackSiteFromUrl, siteFromUrl, decodeSamlRequest, acsUrlFromSamlXml, hostsFromLoginUrl, resolveOrigin };
   root.AAP = Object.assign(root.AAP || {}, api);
   if (typeof module === "object" && module.exports) module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : self);
