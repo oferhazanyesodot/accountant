@@ -1,10 +1,17 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 require("../src/lib/match.js"); // registers AAP.normalizeSitePattern etc. on globalThis
+require("../src/lib/team-config.js"); // AAP.TEAM_CONFIG defaults
 const { sanitizePrefs, exportSitesJson, parseSitesJson, mergeSites } = require("../src/lib/prefs.js");
 
 test("sanitizePrefs fills defaults", () => {
-  assert.deepEqual(sanitizePrefs({}), { enabled: true, sites: {}, onlyDomains: [] });
+  assert.deepEqual(sanitizePrefs({}), { enabled: true, sites: {}, onlyDomains: [], closeLocalPorts: [35001] });
+});
+
+test("closeLocalPorts: numbers 1–65535, de-duplicated, sorted; not a list → the default", () => {
+  assert.deepEqual(sanitizePrefs({ closeLocalPorts: ["35001", 8443, 35001, "0", "70000", "x", " 5000 "] }).closeLocalPorts, [5000, 8443, 35001]);
+  assert.deepEqual(sanitizePrefs({ closeLocalPorts: [] }).closeLocalPorts, []);
+  assert.deepEqual(sanitizePrefs({ closeLocalPorts: null }).closeLocalPorts, [35001]);
 });
 
 test("onlyDomains: normalized, de-duplicated, sorted, junk dropped", () => {
@@ -35,6 +42,7 @@ test("1.x prefs: blocked sites become manual, the single learned account is drop
     enabled: true,
     sites: { "*.x.apps.contoso.com": "manual", "argocd.apps.contoso.com": "manual" },
     onlyDomains: [],
+    closeLocalPorts: [35001],
   });
 });
 

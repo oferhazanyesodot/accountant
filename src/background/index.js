@@ -112,13 +112,15 @@ async function learnSite(msg, sender) {
 
 /**
  * A Microsoft sign-in page in this tab is for a site on this computer
- * ("127.0.0.1:35001"). If the user allowed it, wait for the tab to reach that
- * site's page, then close it.
+ * ("127.0.0.1:35001"). If the user allowed it and the port is on their list,
+ * wait for the tab to reach that site's page, then close it. Other local
+ * ports (a dev server on localhost:3000) are never closed.
  */
 async function watchLocalReturn(msg, sender) {
   if (!sender.tab || !AAP.isLoginHost(AAP.hostFromUrl(sender.url), TEAM_CONFIG.loginHosts)) return { watching: false };
   const site = AAP.normalizeSitePattern(msg.site);
   if (!AAP.isLoopbackSite(site)) return { watching: false };
+  if (!(await AAP.getPrefs()).closeLocalPorts.includes(AAP.loopbackPort(site))) return { watching: false };
   if (!(await chrome.permissions.contains({ origins: [...TEAM_CONFIG.localReturnOrigins] }))) return { watching: false };
   await chrome.storage.session.set({ [returnKey(sender.tab.id)]: { site, at: Date.now() } });
   return { watching: true };

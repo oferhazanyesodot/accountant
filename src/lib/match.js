@@ -46,6 +46,19 @@
     return LOOPBACK_PORT_RE.test(normalizeHost(site));
   }
 
+  /** "127.0.0.1:35001" → 35001; null for anything that isn't a loopback site. */
+  function loopbackPort(site) {
+    return isLoopbackSite(site) ? Number(normalizeHost(site).split(":")[1]) : null;
+  }
+
+  /** A port number 1–65535 from user input ("35001", 35001), or null. */
+  function normalizePort(value) {
+    const s = String(value ?? "").trim();
+    if (!/^\d{1,5}$/.test(s)) return null;
+    const n = Number(s);
+    return n >= 1 && n <= 65535 ? n : null;
+  }
+
   function isLoginHost(host, loginHosts) {
     const h = normalizeHost(host);
     return (loginHosts || []).some((l) => normalizeHost(l) === h);
@@ -150,6 +163,8 @@
     inScope,
     isLoginHost,
     isLoopbackSite,
+    loopbackPort,
+    normalizePort,
     normalizeSitePattern,
     normalizeDomain,
     patternCovers,

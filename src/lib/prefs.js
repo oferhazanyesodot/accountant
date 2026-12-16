@@ -12,6 +12,8 @@
     sites: Object.freeze({}),
     /** Only learn and pick on these domains (and their subdomains); empty = every site. */
     onlyDomains: null, // null → TEAM_CONFIG.defaultOnlyDomains
+    /** "Close the tab after a local sign-in" applies only to these ports. */
+    closeLocalPorts: null, // null → TEAM_CONFIG.defaultCloseLocalPorts
   });
   /** Keys from older versions, folded into `sites` or dropped, then removed. */
   const LEGACY_KEYS = ["blockedHosts", "hintEmail", "delayMs", "skipPicker"];
@@ -38,10 +40,14 @@
       if (!(h in sites)) sites[h] = root.AAP.MANUAL;
     }
     const domains = Array.isArray(p.onlyDomains) ? p.onlyDomains : (root.AAP.TEAM_CONFIG && root.AAP.TEAM_CONFIG.defaultOnlyDomains) || [];
+    const ports = Array.isArray(p.closeLocalPorts)
+      ? p.closeLocalPorts
+      : (root.AAP.TEAM_CONFIG && root.AAP.TEAM_CONFIG.defaultCloseLocalPorts) || [];
     return {
       enabled: p.enabled !== false,
       sites: sanitizeSites(sites),
       onlyDomains: [...new Set(domains.map(root.AAP.normalizeDomain).filter(Boolean))].sort(),
+      closeLocalPorts: [...new Set(ports.map(root.AAP.normalizePort).filter(Boolean))].sort((a, b) => a - b),
     };
   }
 

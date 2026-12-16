@@ -122,3 +122,13 @@ test("inScope ignores a loopback site's port", () => {
   assert.ok(m.inScope("127.0.0.1:35001", ["127.0.0.1"]));
   assert.ok(!m.inScope("127.0.0.1:35001", ["contoso.com"]));
 });
+
+test("loopbackPort and normalizePort", () => {
+  const { loopbackPort, normalizePort } = require("../src/lib/match.js");
+  assert.equal(loopbackPort("127.0.0.1:35001"), 35001);
+  assert.equal(loopbackPort("localhost:3000"), 3000);
+  assert.equal(loopbackPort("app.contoso.com"), null);
+  assert.equal(normalizePort("35001"), 35001);
+  assert.equal(normalizePort(443), 443);
+  for (const bad of ["", "0", "65536", "3e3", "-1", "80a", null]) assert.equal(normalizePort(bad), null, String(bad));
+});

@@ -268,6 +268,16 @@ async function main() {
     check("17d. a normal site's tab stays open", !page.isClosed());
     await page.close();
   }
+  {
+    // A local port that isn't on the list (a dev server) is never closed.
+    await setPrefs({ closeLocalPorts: [3000] }); await settle();
+    const page = await ctx.newPage();
+    await page.goto(vpnLogin).catch(() => {});
+    await page.waitForTimeout(3000);
+    check("17e. a local port not on the list: its tab stays open", !page.isClosed(), page.isClosed() ? "closed" : page.url());
+    if (!page.isClosed()) await page.close();
+    await setPrefs({ closeLocalPorts: null }); await settle();
+  }
 
   await setPrefs({ enabled: false }); await settle();
   results.push(await run("15. extension switched off: nothing happens", start(ARGO), { hintSent: null, pickerShown: true, result: "stayed on picker" }));
@@ -279,7 +289,7 @@ async function main() {
     return chrome.storage.local.get(null);
   });
   check("16. older storage migrates: blocked → manual, old keys (incl. skip switch) removed",
-    JSON.stringify(migrated) === JSON.stringify({ enabled: true, onlyDomains: [], sites: { "grafana.apps.contoso.com": "manual" } }),
+    JSON.stringify(migrated) === JSON.stringify({ closeLocalPorts: [35001], enabled: true, onlyDomains: [], sites: { "grafana.apps.contoso.com": "manual" } }),
     JSON.stringify(migrated));
 
   await ctx.close();

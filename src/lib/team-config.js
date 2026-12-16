@@ -31,6 +31,13 @@
      */
     localReturnOrigins: Object.freeze(["http://127.0.0.1/*", "http://localhost/*"]),
 
+    /**
+     * The starting value of "close the tab after a local sign-in → ports":
+     * only local return pages on these ports are closed, so a dev server
+     * (localhost:3000 and the like) is never touched. 35001 is AWS VPN Client.
+     */
+    defaultCloseLocalPorts: Object.freeze([35001]),
+
     /** The local "signed in" page stays up this long before its tab is closed. */
     closeLocalTabDelayMs: 1_200,
 

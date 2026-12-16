@@ -205,17 +205,23 @@
       return [row, form, domainsError && h("div", { className: "add-error", textContent: domainsError })];
     }
 
-    /** "Close the tab after a local sign-in": on = the optional access to 127.0.0.1 / localhost is granted. */
-    function closeLocalRow(granted) {
+    let portsDraft = null;
+    let portsError = "";
+
+    /**
+     * "Close the tab after a local sign-in": on = the optional access to
+     * 127.0.0.1 / localhost is granted. When on, a one-line list of ports.
+     */
+    function closeLocalRows(granted, prefs) {
       const origins = [...AAP.TEAM_CONFIG.localReturnOrigins];
-      return h(
+      const row = h(
         "div",
         { className: "r" },
         h(
           "div",
           { className: "l" },
           h("div", { textContent: AAP.t("closeLocal") }),
-          h("div", { className: "d", textContent: AAP.t("closeLocalSub") })
+          h("div", { className: "d", textContent: AAP.t(granted ? "closeLocalOn" : "closeLocalSub") })
         ),
         switchEl("close-local", granted, AAP.t("closeLocal"), async (v) => {
           // request() must run straight from the click. A popup may close
@@ -229,6 +235,34 @@
           render();
         })
       );
+      if (!granted) return [row];
+
+      const input = h("input", {
+        type: "text",
+        value: portsDraft ?? prefs.closeLocalPorts.join(", "),
+        placeholder: String(AAP.TEAM_CONFIG.defaultCloseLocalPorts[0]),
+        autocomplete: "off",
+        spellcheck: false,
+        inputMode: "numeric",
+      });
+      input.setAttribute("aria-label", AAP.t("ports"));
+      input.addEventListener("input", () => (portsDraft = input.value));
+      const form = h("form", { className: "add" }, input, h("button", { type: "submit", className: "btn", textContent: AAP.t("save") }));
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const parts = input.value.split(/[\s,]+/).filter(Boolean);
+        const bad = parts.filter((p) => !AAP.normalizePort(p));
+        if (bad.length) {
+          portsError = AAP.t("notPort", bad.join(", "));
+          return render();
+        }
+        portsError = "";
+        portsDraft = null;
+        // Empty goes back to the default rather than to "never".
+        await AAP.setPrefs({ closeLocalPorts: parts.length ? parts : null });
+        render();
+      };
+      return [row, form, portsError && h("div", { className: "add-error", textContent: portsError })];
     }
 
     async function render() {
@@ -297,7 +331,7 @@
       const sitesHeader = h("div", { className: "sec-t sec-t-row" }, h("span", { textContent: AAP.t("sites") }), kebab);
 
       container.replaceChildren(
-        h("section", { className: "sec" }, ...domainsRows(prefs), closeLocalRow(localGranted)),
+        h("section", { className: "sec" }, ...domainsRows(prefs), ...closeLocalRows(localGranted, prefs)),
         h(
           "section",
           { className: "sec" },
