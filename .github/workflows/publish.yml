@@ -1,0 +1,71 @@
+# Publish a release: push a tag like v2.2.0 (npm run release, then git push --follow-tags).
+# Tests, builds, uploads the Chrome package to the Chrome Web Store, submits it
+# for review, and attaches both zips to a GitHub Release.
+#
+# One-time setup (see store/README.md):
+#   secret    CWS_SERVICE_ACCOUNT_KEY   service account JSON key
+#   variables CWS_PUBLISHER_ID, CWS_EXTENSION_ID
+# Without them, the store step is skipped and only the GitHub Release is made.
+name: Publish
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      upload_only:
+        description: "Upload to the store without submitting for review"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write # the GitHub Release
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Tag matches manifest version
+        if: github.ref_type == 'tag'
+        run: |
+          v=$(node -p "require('./manifest.json').version")
+          if [ "v$v" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME but manifest.json says $v"; exit 1
+          fi
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build && npm run build:firefox
+
+      - name: Upload to the Chrome Web Store and submit for review
+        env:
+          CWS_SERVICE_ACCOUNT_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
+          UPLOAD_ONLY: ${{ inputs.upload_only && '--upload-only' || '' }}
+        run: |
+          if [ -z "$CWS_SERVICE_ACCOUNT_KEY" ] || [ -z "$CWS_PUBLISHER_ID" ] || [ -z "$CWS_EXTENSION_ID" ]; then
+            echo "::notice::Chrome Web Store not set up (see store/README.md): skipping the store."
+            exit 0
+          fi
+          node scripts/cws-publish.js $UPLOAD_ONLY
+
+      - name: GitHub Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/accountant-*.zip \
+            --title "Accountant ${GITHUB_REF_NAME#v}" --generate-notes

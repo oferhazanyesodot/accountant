@@ -80,6 +80,7 @@ The root `manifest.json` loads as-is in both Chrome and Firefox (`service_worker
 ## Distribution
 
 - **Chrome Web Store**: upload `dist/accountant-chrome-<ver>.zip`. Everything for the listing (texts to paste, permission justifications, privacy answers, screenshots and promo tiles in English and Hebrew) is in [`store/`](store/README.md). `npm run store-assets` re-renders the images.
+- **Releases**: `npm run release` (bumps the version, tests, commits, tags), then `git push --follow-tags`. The [Publish workflow](.github/workflows/publish.yml) tests, builds, uploads to the Chrome Web Store (API v2, service account), submits for review and makes a GitHub Release with the zips. One-time setup: [store/README.md](store/README.md).
 - **Firefox / Zen**: not published to Firefox Add-ons. Load it by hand (`npm run build:firefox`, then `dist/firefox`), or install from the Chrome Web Store through an add-on that installs Chrome extensions.
 
 ## License

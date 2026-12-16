@@ -35,3 +35,34 @@
 ## פיירפוקס / Zen
 
 לא מעלים ל-Firefox Add-ons. בפיירפוקס טוענים את התוסף מחנות כרום דרך תוסף שמתקין תוספי כרום, או מריצים `npm run build:firefox` וטוענים ידנית את `dist/firefox` (`about:debugging` → Load Temporary Add-on).
+
+## פרסום אוטומטי (אחרי ההעלאה הראשונה)
+
+אחרי שהגרסה הראשונה עלתה ידנית, כל גרסה הבאה עולה מגיטהאב:
+
+```bash
+npm run release              # 2.1.0 → 2.1.1  (או: -- minor / -- major / -- 2.3.0)
+git push --follow-tags
+```
+
+`npm run release` מעלה את מספר הגרסה, מריץ בדיקות, ויוצר commit ותג. הדחיפה של התג מפעילה את [`publish.yml`](../.github/workflows/publish.yml): בדיקות, בנייה, העלאה לחנות ושליחה לבדיקה, ו-Release בגיטהאב עם ה-zip. הטקסטים והתמונות בחנות לא מתעדכנים מכאן; משנים אותם בדשבורד.
+
+### הגדרה חד-פעמית
+
+1. **Google Cloud**: https://console.cloud.google.com → פרויקט חדש (למשל `accountant-publish`) → APIs & Services → Library → **Chrome Web Store API** → Enable.
+2. **Service account**: IAM & Admin → Service Accounts → Create (בלי תפקידים) → בתוכו Keys → Add key → JSON. נשמר קובץ JSON.
+3. **חיבור לחנות**: בדשבורד של החנות → **Account** → מוסיפים את המייל של ה-service account (`…@….iam.gserviceaccount.com`).
+4. **מזהים**: Publisher ID נמצא בדשבורד תחת Publisher → Settings. Extension ID נמצא בלשונית Package של התוסף.
+5. **שמירה בגיטהאב** (מהתיקייה של הפרויקט):
+   ```bash
+   gh secret set CWS_SERVICE_ACCOUNT_KEY < ~/Downloads/<הקובץ>.json
+   ```
+   ```bash
+   gh variable set CWS_PUBLISHER_ID --body "<publisher id>"
+   ```
+   ```bash
+   gh variable set CWS_EXTENSION_ID --body "<extension id>"
+   ```
+   ואז מוחקים את קובץ ה-JSON מהמחשב. המפתח נשמר רק בגיטהאב כ-secret.
+
+בדיקה בלי לשלוח לבדיקת החנות: GitHub → Actions → Publish → Run workflow → מסמנים "Upload to the store without submitting for review".

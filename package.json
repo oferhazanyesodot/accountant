@@ -12,7 +12,9 @@
     "build:firefox": "node scripts/build.js firefox",
     "lint:firefox": "npx web-ext lint --source-dir dist/firefox",
     "run:firefox": "npx web-ext run --source-dir dist/firefox",
-    "store-assets": "node scripts/store-assets.js"
+    "store-assets": "node scripts/store-assets.js",
+    "release": "node scripts/release.js",
+    "publish:chrome": "node scripts/cws-publish.js"
   },
   "engines": {
     "node": ">=20"
