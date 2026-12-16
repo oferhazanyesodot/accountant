@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const { nextVersion } = require("../scripts/release.js");
-const { serviceAccountJwt } = require("../scripts/cws-publish.js");
+const { serviceAccountJwt } = require("../.github/cws-publish.js");
 
 test("nextVersion: patch / minor / major / exact", () => {
   assert.equal(nextVersion("2.1.0"), "2.1.1");

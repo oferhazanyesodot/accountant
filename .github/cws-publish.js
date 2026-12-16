@@ -1,20 +1,22 @@
 /**
- * Upload dist/accountant-chrome-<version>.zip to the Chrome Web Store and
- * submit it for review (Chrome Web Store API v2). Run by
- * .github/workflows/publish.yml; can also run locally.
+ * Upload a zip to the Chrome Web Store and submit it for review (Chrome Web
+ * Store API v2). Run by .github/workflows/publish.yml; can also run locally.
+ * No dependencies.
  *
- *   CWS_SERVICE_ACCOUNT_KEY='{…json key…}'   service account JSON key (secret)
+ *   CWS_ACCESS_TOKEN=…                        an access token with the chromewebstore scope
+ *                                             (GitHub Actions gets one keylessly, through
+ *                                             Workload Identity Federation), or:
+ *   CWS_SERVICE_ACCOUNT_KEY='{…json key…}'   a service account JSON key, for local use
  *   CWS_PUBLISHER_ID=…                        Developer Dashboard → Publisher → Settings
  *   CWS_EXTENSION_ID=…                        the item's 32-letter ID
- *   node scripts/cws-publish.js [--upload-only]
+ *   node .github/cws-publish.js dist/<package>.zip [--upload-only]
  *
  * The item must already exist (first version uploaded by hand, listing and
- * privacy tabs filled in). The key never leaves this process except to
+ * privacy tabs filled in). A key never leaves this process except to
  * Google's token endpoint, as a signed JWT.
  */
 const crypto = require("crypto");
 const fs = require("fs");
-const path = require("path");
 
 const SCOPE = "https://www.googleapis.com/auth/chromewebstore";
 const API = "https://chromewebstore.googleapis.com";
@@ -65,19 +67,18 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function main() {
   const uploadOnly = process.argv.includes("--upload-only");
-  const { CWS_SERVICE_ACCOUNT_KEY, CWS_PUBLISHER_ID, CWS_EXTENSION_ID } = process.env;
-  const missing = ["CWS_SERVICE_ACCOUNT_KEY", "CWS_PUBLISHER_ID", "CWS_EXTENSION_ID"].filter((k) => !process.env[k]);
+  const { CWS_ACCESS_TOKEN, CWS_SERVICE_ACCOUNT_KEY, CWS_PUBLISHER_ID, CWS_EXTENSION_ID } = process.env;
+  const missing = ["CWS_PUBLISHER_ID", "CWS_EXTENSION_ID"].filter((k) => !process.env[k]);
+  if (!CWS_ACCESS_TOKEN && !CWS_SERVICE_ACCOUNT_KEY) missing.unshift("CWS_ACCESS_TOKEN or CWS_SERVICE_ACCOUNT_KEY");
   if (missing.length) throw new Error(`missing: ${missing.join(", ")}`);
 
-  const root = path.join(__dirname, "..");
-  const { version } = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"));
-  const zip = path.join(root, "dist", `accountant-chrome-${version}.zip`);
-  if (!fs.existsSync(zip)) throw new Error(`${path.relative(root, zip)} not found: run npm run build first`);
+  const zip = process.argv.slice(2).find((a) => !a.startsWith("--"));
+  if (!zip || !fs.existsSync(zip)) throw new Error(`zip not found: ${zip || "(none given)"}`);
 
-  const token = await accessToken(JSON.parse(CWS_SERVICE_ACCOUNT_KEY));
+  const token = CWS_ACCESS_TOKEN || (await accessToken(JSON.parse(CWS_SERVICE_ACCOUNT_KEY)));
   const item = `publishers/${encodeURIComponent(CWS_PUBLISHER_ID)}/items/${encodeURIComponent(CWS_EXTENSION_ID)}`;
 
-  console.log(`Uploading ${path.basename(zip)}…`);
+  console.log(`Uploading ${zip}…`);
   let up = await call(token, "POST", `${API}/upload/v2/${item}:upload`, fs.readFileSync(zip), { "content-type": "application/zip" });
   for (let i = 0; up.uploadState === "IN_PROGRESS" && i < 30; i++) {
     await sleep(5000);
@@ -85,7 +86,7 @@ async function main() {
     up = { ...up, uploadState: st.lastAsyncUploadState || st.uploadState || up.uploadState };
   }
   if (up.uploadState !== "SUCCEEDED") throw new Error(`upload ${up.uploadState || "failed"}: ${JSON.stringify(up)}`);
-  console.log(`✓ uploaded ${version}`);
+  console.log("✓ uploaded");
 
   if (uploadOnly) return console.log("Upload only: submit it from the dashboard.");
   const pub = await call(token, "POST", `${API}/v2/${item}:publish`, "{}", { "content-type": "application/json" });

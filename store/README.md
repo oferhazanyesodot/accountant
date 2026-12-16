@@ -42,27 +42,22 @@
 
 ```bash
 npm run release              # 2.1.0 → 2.1.1  (או: -- minor / -- major / -- 2.3.0)
-git push --follow-tags
+git push
 ```
 
-`npm run release` מעלה את מספר הגרסה, מריץ בדיקות, ויוצר commit ותג. הדחיפה של התג מפעילה את [`publish.yml`](../.github/workflows/publish.yml): בדיקות, בנייה, העלאה לחנות ושליחה לבדיקה, ו-Release בגיטהאב עם ה-zip. הטקסטים והתמונות בחנות לא מתעדכנים מכאן; משנים אותם בדשבורד.
+`npm run release` מעלה את מספר הגרסה, מריץ בדיקות ושומר commit. כשב-`main` יש גרסה שעוד לא פורסמה, [`publish.yml`](../.github/workflows/publish.yml) רץ: בדיקות, בנייה, העלאה לחנות ושליחה לבדיקה, ואז תג `v<גרסה>` ו-Release בגיטהאב עם ה-zip. הטקסטים והתמונות בחנות לא מתעדכנים מכאן; משנים אותם בדשבורד.
 
-### הגדרה חד-פעמית
+### איך זה מתחבר לגוגל (בלי מפתח)
 
-1. **Google Cloud**: https://console.cloud.google.com → פרויקט חדש (למשל `accountant-publish`) → APIs & Services → Library → **Chrome Web Store API** → Enable.
-2. **Service account**: IAM & Admin → Service Accounts → Create (בלי תפקידים) → בתוכו Keys → Add key → JSON. נשמר קובץ JSON.
-3. **חיבור לחנות**: בדשבורד של החנות → **Account** → מוסיפים את המייל של ה-service account (`…@….iam.gserviceaccount.com`).
-4. **מזהים**: Publisher ID נמצא בדשבורד תחת Publisher → Settings. Extension ID נמצא בלשונית Package של התוסף.
-5. **שמירה בגיטהאב** (מהתיקייה של הפרויקט):
-   ```bash
-   gh secret set CWS_SERVICE_ACCOUNT_KEY < ~/Downloads/<הקובץ>.json
-   ```
-   ```bash
-   gh variable set CWS_PUBLISHER_ID --body "<publisher id>"
-   ```
-   ```bash
-   gh variable set CWS_EXTENSION_ID --body "<extension id>"
-   ```
-   ואז מוחקים את קובץ ה-JSON מהמחשב. המפתח נשמר רק בגיטהאב כ-secret.
+גיטהאב מקבל טוקן זמני דרך Workload Identity Federation: פרויקט Google Cloud ‏"Chrome Web Store publishing", service account ‏`cws-publisher` בלי מפתחות, ורק הריפואים של `oferhazanyesodot`, מ-`main` או מתג `v…`, יכולים להשתמש בו. ב-Variables של הריפו (לא secrets):
 
-בדיקה בלי לשלוח לבדיקת החנות: GitHub → Actions → Publish → Run workflow → מסמנים "Upload to the store without submitting for review".
+| משתנה | ערך |
+|---|---|
+| `GCP_WORKLOAD_IDENTITY_PROVIDER` | `projects/876604713047/locations/global/workloadIdentityPools/github/providers/github` |
+| `GCP_SERVICE_ACCOUNT` | `cws-publisher@lofty-generator-517912-j4.iam.gserviceaccount.com` |
+| `CWS_PUBLISHER_ID` | מהדשבורד: Publisher → Settings |
+| `CWS_EXTENSION_ID` | מהדשבורד: לשונית Package של התוסף |
+
+בדשבורד של החנות, תחת **Account**, צריך להוסיף את המייל של ה-service account (פעם אחת לכל publisher).
+
+ריפו חדש: מוסיפים אותו ב-Google Cloud → IAM → Service Accounts → `cws-publisher` → Principals with access → Grant access, עם `principalSet://iam.googleapis.com/projects/876604713047/locations/global/workloadIdentityPools/github/attribute.repository/oferhazanyesodot/<repo>` ותפקיד Workload Identity User.

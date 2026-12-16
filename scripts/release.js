@@ -1,13 +1,14 @@
 /**
- * Prepare a release: bump the version in manifest.json and package.json,
- * run the tests, commit and tag. Pushing the tag is what publishes
- * (.github/workflows/publish.yml), so it is left to you:
+ * Prepare a release: bump the version in manifest.json and package.json, run
+ * the tests, commit. Pushing it is what publishes: a new version on main runs
+ * .github/workflows/publish.yml (build, upload to the Chrome Web Store, submit
+ * for review, tag, GitHub Release). So the push is left to you:
  *
  *   npm run release              2.1.0 → 2.1.1
  *   npm run release -- minor     2.1.0 → 2.2.0
  *   npm run release -- major     2.1.0 → 3.0.0
  *   npm run release -- 2.3.4     exactly that
- *   git push --follow-tags       → tests, build, upload to the Chrome Web Store, submit for review
+ *   git push
  */
 const { execFileSync } = require("child_process");
 const fs = require("fs");
@@ -68,9 +69,8 @@ function main() {
     throw new Error("tests failed: version left at " + current);
   }
   git("commit", "-q", "-am", `Release ${version}`);
-  git("tag", "-a", `v${version}`, "-m", `Accountant ${version}`);
-  console.log(`\n✓ ${current} → ${version}, committed and tagged v${version}.`);
-  console.log("  To publish:  git push --follow-tags");
+  console.log(`\n✓ ${current} → ${version}, committed.`);
+  console.log("  To publish:  git push");
 }
 
 if (require.main === module) {
