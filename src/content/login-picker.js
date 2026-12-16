@@ -10,6 +10,11 @@
  * Expects AAP (team-config, match, resolve-origin, prefs, picker-dom).
  * Reads the page and clicks one tile; never reads or touches input fields,
  * makes no network requests.
+ *
+ * A sign-in that returns to a page on this computer (AWS VPN Client:
+ * http://127.0.0.1:35001) is reported to the background as soon as the page
+ * loads, whether or not a picker shows, so that the background can close the
+ * local "signed in" tab if the user turned that on.
  */
 /* global AAP */
 (() => {
@@ -137,6 +142,12 @@
       check();
     }, 50);
   };
+
+  (async () => {
+    const [prefs, origin] = await Promise.all([AAP.getPrefs(), originHost()]);
+    if (!prefs.enabled || !AAP.isLoopbackSite(origin.host) || !AAP.inScope(origin.host, prefs.onlyDomains)) return;
+    sendBriefly({ type: "local-return", site: origin.host });
+  })().catch((err) => console.warn(LOG, err));
 
   observer = new MutationObserver(schedule);
   observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style", "hidden"] });

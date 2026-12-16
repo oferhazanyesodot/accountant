@@ -116,6 +116,8 @@ When the user opens the extension's popup, it reads the address of the current t
 **Host permissions** (`https://login.microsoftonline.com/*`, `https://login.microsoft.com/*`)
 ```
 A content script runs only on Microsoft's sign-in pages. On the "Pick an account" screen it reads the email addresses on the account tiles, clicks the tile of the account the user picked before for that site, or notes which tile the user clicks. It never reads or changes input fields, including passwords. The declarativeNetRequest rules also need these hosts.
+
+Optional, off by default (http://127.0.0.1/*, http://localhost/*): asked for only when the user turns on "Close the tab after a local sign-in". Desktop apps such as the AWS VPN Client end their Microsoft sign-in on a local page (http://127.0.0.1:35001, "Authentication successful"). With this access the extension can see that the tab reached that page and close it. It reads nothing on those pages and runs no script there.
 ```
 
 ### Remote code

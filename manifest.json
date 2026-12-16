@@ -14,6 +14,10 @@
     "https://login.microsoftonline.com/*",
     "https://login.microsoft.com/*"
   ],
+  "optional_host_permissions": [
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
   "background": {
     "service_worker": "src/background/sw.js",
     "scripts": [

@@ -23,6 +23,19 @@
 
     /** How long the ✓ stays on the toolbar icon after an account is saved. */
     learnedBadgeMs: 8_000,
+
+    /**
+     * Optional access, asked for only when the user turns on "close the tab
+     * after a sign-in on this computer": lets the background see that a tab
+     * reached a local SAML return page (AWS VPN Client and the like).
+     */
+    localReturnOrigins: Object.freeze(["http://127.0.0.1/*", "http://localhost/*"]),
+
+    /** The local "signed in" page stays up this long before its tab is closed. */
+    closeLocalTabDelayMs: 1_200,
+
+    /** A sign-in that hasn't reached its local page by then isn't waited for. */
+    localReturnMaxAgeMs: 10 * 60_000,
   });
 
   root.AAP = Object.assign(root.AAP || {}, { TEAM_CONFIG });

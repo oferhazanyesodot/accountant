@@ -205,8 +205,37 @@
       return [row, form, domainsError && h("div", { className: "add-error", textContent: domainsError })];
     }
 
+    /** "Close the tab after a local sign-in": on = the optional access to 127.0.0.1 / localhost is granted. */
+    function closeLocalRow(granted) {
+      const origins = [...AAP.TEAM_CONFIG.localReturnOrigins];
+      return h(
+        "div",
+        { className: "r" },
+        h(
+          "div",
+          { className: "l" },
+          h("div", { textContent: AAP.t("closeLocal") }),
+          h("div", { className: "d", textContent: AAP.t("closeLocalSub") })
+        ),
+        switchEl("close-local", granted, AAP.t("closeLocal"), async (v) => {
+          // request() must run straight from the click. A popup may close
+          // while the browser asks; the answer still applies.
+          try {
+            if (v) await chrome.permissions.request({ origins });
+            else await chrome.permissions.remove({ origins });
+          } catch (err) {
+            console.warn("[Accountant]", err);
+          }
+          render();
+        })
+      );
+    }
+
     async function render() {
-      const prefs = await AAP.getPrefs();
+      const [prefs, localGranted] = await Promise.all([
+        AAP.getPrefs(),
+        chrome.permissions.contains({ origins: [...AAP.TEAM_CONFIG.localReturnOrigins] }).catch(() => false),
+      ]);
       closeMenus();
 
       const sites = Object.entries(prefs.sites).map(([pattern, value]) => {
@@ -268,7 +297,7 @@
       const sitesHeader = h("div", { className: "sec-t sec-t-row" }, h("span", { textContent: AAP.t("sites") }), kebab);
 
       container.replaceChildren(
-        h("section", { className: "sec" }, ...domainsRows(prefs)),
+        h("section", { className: "sec" }, ...domainsRows(prefs), closeLocalRow(localGranted)),
         h(
           "section",
           { className: "sec" },
@@ -286,6 +315,8 @@
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area === "local") render();
     });
+    chrome.permissions.onAdded?.addListener(render);
+    chrome.permissions.onRemoved?.addListener(render);
     render();
     return { render, pickImportFile: () => filePicker.click(), showFlash };
   }

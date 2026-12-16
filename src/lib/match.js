@@ -41,6 +41,11 @@
     return p ? p.replace(/^\*\./, "") : null;
   }
 
+  /** "127.0.0.1:35001" and the like: a SAML return address on this computer. */
+  function isLoopbackSite(site) {
+    return LOOPBACK_PORT_RE.test(normalizeHost(site));
+  }
+
   function isLoginHost(host, loginHosts) {
     const h = normalizeHost(host);
     return (loginHosts || []).some((l) => normalizeHost(l) === h);
@@ -144,6 +149,7 @@
     isAllowedHost,
     inScope,
     isLoginHost,
+    isLoopbackSite,
     normalizeSitePattern,
     normalizeDomain,
     patternCovers,

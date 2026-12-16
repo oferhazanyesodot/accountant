@@ -15,7 +15,7 @@ const os = require("os");
 const path = require("path");
 const zlib = require("zlib");
 
-const EXT = path.resolve(process.argv[2] || path.join(__dirname, "..", "..", "dist", "chrome"));
+const BUILT = path.resolve(process.argv[2] || path.join(__dirname, "..", "..", "dist", "chrome"));
 const CFT = process.env.CHROME_FOR_TESTING;
 if (!CFT) {
   console.error("Set CHROME_FOR_TESTING to a Chrome for Testing / Chromium executable.");
@@ -40,6 +40,14 @@ function pickerHtml(redirectUri) {
 
 async function main() {
   const userDir = fs.mkdtempSync(path.join(os.tmpdir(), "aap-e2e-"));
+  // A copy of the build with the optional 127.0.0.1 / localhost access already
+  // granted (a test can't click the browser's permission prompt), so the
+  // "close the tab after a local sign-in" setting is on.
+  const EXT = path.join(userDir, "ext");
+  fs.cpSync(BUILT, EXT, { recursive: true });
+  const mf = JSON.parse(fs.readFileSync(path.join(EXT, "manifest.json"), "utf8"));
+  mf.host_permissions.push(...mf.optional_host_permissions);
+  fs.writeFileSync(path.join(EXT, "manifest.json"), JSON.stringify(mf));
   const ctx = await chromium.launchPersistentContext(userDir, {
     executablePath: CFT,
     headless: true,
@@ -243,6 +251,23 @@ async function main() {
   check("   no login_hint rule for it", !(await rules()).some((r) => r.condition.regexFilter.includes("127")));
   results.push(await run("17b. ...next time the saved account is clicked", vpnLogin,
     { hintSent: null, pickerShown: true, result: "picked", account: PARTNER, saved: false }));
+  {
+    const page = await ctx.newPage();
+    const closed = new Promise((r) => page.once("close", () => r(true)));
+    await page.goto(vpnLogin).catch(() => {});
+    const t0 = Date.now();
+    const ok = await Promise.race([closed, new Promise((r) => setTimeout(() => r(false), 6000))]);
+    check("17c. ...and the local \"signed in\" tab closes by itself", ok, `after ${Date.now() - t0} ms`);
+    if (!ok) await page.close();
+  }
+  {
+    // An ordinary site's tab is never closed.
+    const page = await ctx.newPage();
+    await page.goto(start(PARTNER_APP)).catch(() => {});
+    await page.waitForTimeout(2500);
+    check("17d. a normal site's tab stays open", !page.isClosed());
+    await page.close();
+  }
 
   await setPrefs({ enabled: false }); await settle();
   results.push(await run("15. extension switched off: nothing happens", start(ARGO), { hintSent: null, pickerShown: true, result: "stayed on picker" }));

@@ -3,6 +3,8 @@
  *   - keeps the login_hint declarativeNetRequest rules in step with the prefs;
  *   - saves the account the user picks on the picker for each site, and shows
  *     a ✓ on the toolbar icon for a few seconds when it does;
+ *   - closes the local "signed in" tab a desktop app's sign-in ends on (AWS
+ *     VPN Client), if the user turned that on and granted access to it;
  *   - hands out the per-tab auto-click loop guard (storage.session, so it
  *     survives the Chrome service worker / Firefox event page being unloaded,
  *     and is wiped when the browser closes).
@@ -17,6 +19,7 @@
 const { TEAM_CONFIG } = AAP;
 const LOG = "[Accountant]";
 const clickKey = (tabId) => `click:${tabId}`;
+const returnKey = (tabId) => `return:${tabId}`;
 
 async function sessionGet(key) {
   return (await chrome.storage.session.get(key))[key];
@@ -107,6 +110,33 @@ async function learnSite(msg, sender) {
   return { ok: true, changed: true };
 }
 
+/**
+ * A Microsoft sign-in page in this tab is for a site on this computer
+ * ("127.0.0.1:35001"). If the user allowed it, wait for the tab to reach that
+ * site's page, then close it.
+ */
+async function watchLocalReturn(msg, sender) {
+  if (!sender.tab || !AAP.isLoginHost(AAP.hostFromUrl(sender.url), TEAM_CONFIG.loginHosts)) return { watching: false };
+  const site = AAP.normalizeSitePattern(msg.site);
+  if (!AAP.isLoopbackSite(site)) return { watching: false };
+  if (!(await chrome.permissions.contains({ origins: [...TEAM_CONFIG.localReturnOrigins] }))) return { watching: false };
+  await chrome.storage.session.set({ [returnKey(sender.tab.id)]: { site, at: Date.now() } });
+  return { watching: true };
+}
+
+chrome.tabs.onUpdated.addListener(async (tabId, change, tab) => {
+  // tab.url is only there for pages the extension may see: the sign-in pages,
+  // and 127.0.0.1 / localhost once the user granted that.
+  if (change.status !== "complete" || !tab.url) return;
+  const watch = await sessionGet(returnKey(tabId));
+  if (!watch) return;
+  if (Date.now() - watch.at > TEAM_CONFIG.localReturnMaxAgeMs) return chrome.storage.session.remove(returnKey(tabId));
+  if (AAP.siteFromUrl(tab.url) !== watch.site) return; // still on the way (password, MFA…)
+  await chrome.storage.session.remove(returnKey(tabId));
+  console.info(LOG, "signed in to", watch.site, ": closing its tab");
+  setTimeout(() => chrome.tabs.remove(tabId).catch(() => {}), TEAM_CONFIG.closeLocalTabDelayMs);
+});
+
 async function handle(msg, sender) {
   const tab = sender.tab;
   switch (msg && msg.type) {
@@ -114,6 +144,8 @@ async function handle(msg, sender) {
       return { allowed: tab ? await claimAutoClick(tab.id) : false };
     case "learn-site":
       return learnSite(msg, sender);
+    case "local-return":
+      return watchLocalReturn(msg, sender);
     default:
       return { error: "unknown message" };
   }
@@ -126,7 +158,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 
 chrome.tabs.onRemoved.addListener((tabId) => {
-  chrome.storage.session.remove(clickKey(tabId));
+  chrome.storage.session.remove([clickKey(tabId), returnKey(tabId)]);
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
